@@ -65,6 +65,9 @@ class myClientEnedis:
         self._niemeAppel: int = 0
         self._version: str = version
         self._forceCallJson: bool = False
+        # Mise à jour demandée explicitement (événement update_enedis) :
+        # ignore la plage horaire et le délai depuis le dernier appel.
+        self._forceUpdate: bool = False
         self._path: str | None = None
         self._serviceEnedis: str = serviceEnedis
 
@@ -244,6 +247,10 @@ class myClientEnedis:
                 data = {}
                 nomfichier = directory + clef + ".json"
                 data = self.getDataJsonValue(clef)
+                if data is None:
+                    # rien à enregistrer pour cette clé (aucun appel effectué,
+                    # par exemple la semaine en cours un lundi)
+                    continue
                 # si la date est du timeout, alors on ecrit
                 nePasEcrire = False
                 if API.ENEDIS_RETURN in data:
@@ -942,6 +949,14 @@ class myClientEnedis:
         lastAnswer = self._myCalli.getLastAnswer()
         if lastAnswer is None:
             return ""
+        # Erreur V2 : phrase courte prête à afficher, plutôt que le contenu
+        # technique brut de la réponse.
+        if (
+            self.getErrorLastCall()
+            and isinstance(lastAnswer, dict)
+            and lastAnswer.get("user_message")
+        ):
+            return lastAnswer["user_message"]
         if API.ALERT_USER not in lastAnswer:
             return self.getErrorLastCall()
         if not lastAnswer[API.ALERT_USER]:
@@ -1017,7 +1032,13 @@ class myClientEnedis:
     def getHoraireMin(self):
         return self._horaireMin.hour * 100 + self._horaireMin.minute
 
+    def setForceUpdate(self, force: bool = True):
+        self._forceUpdate = force
+
     def getHorairePossible(self):
+        if self._forceUpdate:
+            log.info("HorairePossible: mise à jour forcée")
+            return True
         # hier 23h
         hourNow = datetime.datetime.now().hour * 100 + datetime.datetime.now().minute
         hourMin = self.getHoraireMin()
@@ -1064,6 +1085,9 @@ class myClientEnedis:
 
         # si on doit prendre les informations des fichiers de sauvegarde
         if self._forceCallJson:
+            callpossible = True
+
+        if self._forceUpdate:
             callpossible = True
 
         level = logging.ERROR if trace else logging.INFO

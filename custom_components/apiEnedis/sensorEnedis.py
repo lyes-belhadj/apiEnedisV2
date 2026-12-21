@@ -260,7 +260,14 @@ class manageSensorState:
         status: dict[str, int | float | str | list] = defaultdict(int)
         status["version"] = self.version
         status["versionGit"] = data.getGitVersion()
-        status["serviceEnedis"] = data.getServiceEnedis()
+        # La carte Linky affiche un avertissement de migration dès que ce champ
+        # ne vaut pas « myElectricalData » : la V2 est présentée sous ce nom,
+        # le service réel reste lisible dans « passerelle ».
+        serviceEnedis = data.getServiceEnedis()
+        if serviceEnedis == "myElectricalDataV2":
+            status["passerelle"] = serviceEnedis
+            serviceEnedis = "myElectricalData"
+        status["serviceEnedis"] = serviceEnedis
         status["versionUpdateAvailable"] = self.getExistsRecentVersion(
             self.version, data.getGitVersion()
         )

@@ -1,236 +1,192 @@
-# myEnedis
+# myEnedis, version MyElectricalData V2
 
-[![HACS Supported](https://img.shields.io/badge/HACS-Supported-green.svg)](https://github.com/custom-components/hacs)
-![](https://img.shields.io/github/downloads/saniho/apiEnedis/latest/total.svg)
+Intégration Home Assistant qui récupère les données de consommation et de
+production d'un compteur Linky par l'intermédiaire d'une passerelle.
 
-**Cette integration est compatible avec la carte :
-https://github.com/saniho/content-card-linky**
+## Origine du projet
 
-**Un question ? Un problème ? Une demande ? Venez en parler sur le
-[fil de discussion dédié](https://forum.hacf.fr/t/sensor-pour-enedis-apienedis/935)
-sur le [forum HACF](https://forum.hacf.fr/).**
+Ce dépôt est un fork de [saniho/apiEnedis](https://github.com/saniho/apiEnedis).
+Tout le travail de base (capteurs, calculs, historique, gestion des heures
+creuses) est celui de saniho et des contributeurs du projet d'origine. Ce
+fork n'est pas une version officielle et n'est pas maintenu par eux.
 
-## Bienvenue !
+Il existe parce que la passerelle MyElectricalData est passée en version 2
+avec un nouveau mode de connexion, que l'intégration d'origine ne gère pas.
 
-Cette intégration fonctionne à l'aide de la passerelle fournie par
-https://enedisgateway.tech/ et avec https://myelectricaldata.fr/
+## Ce que ce fork apporte
 
-Avant de pouvoir utiliser cette intégration, assurez vous :
+- La connexion à la passerelle **MyElectricalData V2**
+  (www.v2.myelectricaldata.fr), avec le couple `client_id` / `client_secret`
+  à la place du jeton unique. Aucun conteneur ni service supplémentaire à
+  faire tourner, tout se passe dans Home Assistant.
+- Un formulaire de configuration refait en plusieurs écrans, avec contrôle
+  de la saisie et vérification des identifiants avant l'enregistrement.
+- Des corrections pour les versions récentes de Home Assistant, dont
+  l'ouverture des options qui échouait (erreur 500) depuis la version 2025.12.
+- Un prix du kWh accepté avec une virgule ou un point.
+- Des journaux qui ne contiennent plus ni jeton ni secret.
+- Un message lisible sur la carte quand Enedis n'a pas encore publié les
+  données de la veille.
+- Une mise à jour forcée par l'événement `update_enedis` qui fonctionne en
+  dehors de la plage horaire habituelle.
 
-- D'avoir validé la partage de données avec la
-  [passerelle](https://enedisgateway.tech/),
-- Et d'avoir activé sur votre
-  [espace privé Enedis](https://mon-compte-client.enedis.fr/) la remontée
-  des informations de votre linky.
+Les capteurs gardent les mêmes noms et les mêmes attributs que dans le
+projet d'origine. Une installation existante est reprise telle quelle.
 
-Remarque : 
-- La passerelle myElectriqueData est encore en test mais viendra à remplace EnedisGateway qui va disparaitre courant 2023
-## Installer l'intégration
+## État des tests
 
-<details>
-  <summary><b>Via HACS (mise à jour en un clic) : </b></summary><br />
+Cette version est récente. Elle a été vérifiée par une suite de tests
+automatiques avec une passerelle simulée, puis sur une seule installation
+réelle (Home Assistant 2026.12, tarif de base). Sur cette installation,
+l'authentification V2 et la lecture du contrat fonctionnent. La lecture des
+mesures quotidiennes réelles est en cours de validation. Les contrats avec
+heures creuses, Tempo et la production n'ont été testés qu'en simulation.
 
-- Ouvrez HACS, cliquez sur `Intégration`, puis selectionnez le menu 3
-  points en haut à droite.
+Les retours sont bienvenus dans l'onglet Issues de ce dépôt.
 
-\*si vous n'avez pas HACS, pour l'installer cela se passe ici :
-[HACS : Ajoutez des modules et des cartes personnalisées](https://forum.hacf.fr/t/hacs-ajoutez-des-modules-et-des-cartes-personnalisees/359)
+## Avant de commencer
 
-<br />
- <p align="center">
-<img src="./img/HACS_add_repo_01.png" height="300"/>
- <br />
- </p>
+- Créez un compte sur www.v2.myelectricaldata.fr et donnez votre
+  consentement Enedis pour votre point de livraison.
+- Dans votre [espace client Enedis](https://mon-compte-client.enedis.fr/),
+  activez l'enregistrement et la collecte de la consommation horaire.
+- Relevez votre `Client ID` et votre `Client Secret` dans Paramètres > API
+  de votre compte MyElectricalData. Le secret n'est affiché qu'une fois à
+  sa création.
+- Munissez-vous de votre numéro de PDL (14 chiffres, présent sur la facture).
 
-- Ajoutez le dépot personnalisé : `https://github.com/saniho/apiEnedis`
+## Installation
 
-<br />
- <p align="center">
-<img src="./img/HACS_add_repo_02.png" width="600"/>
- <br />
- </p>
+Ce fork utilise le même dossier (`apiEnedis`) et le même domaine
+(`myEnedis`) que le projet d'origine. Il le remplace et ne peut pas être
+installé à côté de lui.
 
-- Cliquez sur le bouton `Installer` de la carte correspondant à
-  l'intégration
+### Manuellement
 
-<br />
- <p align="center">
-<img src="./img/HACS_install_integration_01.png" width="400"/>
- <br />
- </p>
+1. Téléchargez le contenu de ce dépôt.
+2. Copiez le dossier `custom_components/apiEnedis` dans le dossier
+   `custom_components` de votre configuration Home Assistant, en
+   remplaçant les fichiers existants.
+3. Redémarrez Home Assistant.
 
-- Cliquez sur le bouton `Installer` de la popup
+### Avec HACS
 
-<br />
- <p align="center">
-<img src="./img/HACS_install_integration_02.png" width="600"/>
- <br />
- </p>
+Dans HACS, ouvrez le menu en haut à droite, choisissez « Dépôts
+personnalisés », ajoutez `https://github.com/lyes-belhadj/apiEnedisV2`
+avec le type « Intégration », installez puis redémarrez Home Assistant.
+Si le projet d'origine est déjà installé par HACS, retirez d'abord son
+dépôt de HACS sans supprimer l'entrée de l'intégration. Cette méthode n'a
+pas encore été vérifiée avec ce fork.
 
-- La carte de l'intégration est maintenant rouge, signifiant qu'un
-  redémarrage du serveur Home Assistant est nécessaire
+## Configuration
 
-<br />
- <p align="center">
-<img src="./img/HACS_install_integration_03.png" width="400"/>
- <br />
- </p>
+Allez dans Paramètres > Appareils et services > Ajouter une intégration,
+puis cherchez `MyEnedis`.
 
-- Accédez à la vue `Contrôle du serveur` (`Configuration` ->
-  `Contrôle du serveur`), puis cliquez sur le bouton `Redémarrer` dans la
-  zone `Gestion du serveur`
+1. **Passerelle.** Choisissez « MyElectricalData V2 ». Les deux autres
+   choix (MyElectricalData V1 et EnedisGateway) sont conservés pour les
+   installations anciennes.
+2. **Identifiants et tarif.** Saisissez le Client ID, le Client Secret, le
+   numéro de PDL et le prix du kWh. Les identifiants sont vérifiés auprès
+   de la passerelle à la validation. En tarif de base, laissez la case
+   « Mon contrat a des heures creuses » désactivée, la configuration
+   s'arrête là.
+3. **Heures creuses.** Cet écran n'apparaît que si la case est activée. Il
+   demande le prix des heures creuses et, si besoin, vos plages. Laissez
+   les plages vides pour utiliser celles de votre contrat Enedis, ou
+   saisissez-les librement, par exemple `22:30-06:30` ou
+   `01:00-07:00, 12:30-14:30`. L'ancien format
+   `[['00:00','05:00'], ['22:00','24:00']]` reste accepté.
 
-<br />
- <p align="center">
-<img src="./img/HACS_install_integration_04.png" width="400"/>
- <br />
- </p>
+Pour modifier ces réglages plus tard, ouvrez l'intégration et cliquez sur
+la roue dentée. Le numéro de PDL n'est pas modifiable. Pour en changer,
+supprimez l'entrée et recréez-la.
 
-</details>
+### Passer d'une installation V1 à la V2
 
-<details>
-  <summary><b>Manuellement (à faire à chaque mise à jour)</b></summary>
+Ouvrez les options de l'intégration, choisissez « MyElectricalData V2 »
+et saisissez vos nouveaux identifiants. Les capteurs et leur historique
+sont conservés.
 
-- Dans votre propre dossier `custom_components`, créez un dossier nommé
-  `apiEnedis` puis, copiez tout le contenu du dossier
-  [apiEnedis](https://github.com/saniho/apiEnedis/tree/main/custom_components/apiEnedis)
-  dedans.
+## Fonctionnement
 
-- Cliquez sur le bouton `Redémarrer` dans la zone `Gestion du serveur`
+- Enedis publie les données d'une journée le lendemain, en général dans la
+  matinée. Une donnée absente tôt le matin est normale.
+- L'intégration interroge la passerelle une fois par jour, à une heure
+  tirée au hasard entre 9 h 30 et 15 h 30, puis réessaie jusqu'à 23 h 30
+  en cas d'échec. Elle se limite à 50 appels par jour.
+- Pour forcer une mise à jour, allez dans Outils de développement >
+  Événements et déclenchez l'événement `update_enedis`.
+- Les réponses sont mises en cache dans le dossier
+  `custom_components/apiEnedis/myEnedis/<PDL>/`.
 
-</details>
+## Entités
 
-## Ajouter l'intégration
+L'intégration crée, pour chaque PDL, un capteur principal
+`sensor.myenedis_<PDL>` dont les attributs alimentent la carte, ainsi que
+des capteurs d'énergie, de coût, d'historique (total, heures pleines,
+heures creuses), de production, Tempo et EcoWatt.
 
-<details>
-  <summary><b>Via l'interface graphique</b></summary>
+## Carte
 
-- Accédez à la vue `Intégrations` (`Configuration` -> `Intégration`)
+L'intégration est compatible avec la carte
+[content-card-linky](https://github.com/saniho/content-card-linky). Pour
+que la carte reconnaisse la passerelle V2, l'attribut `serviceEnedis` du
+capteur principal est présenté comme `myElectricalData`. Le service
+réellement utilisé figure dans l'attribut `passerelle`.
 
-- Appuyez sur le bouton bleu `Ajouter l'intégration` en bas à droite de la
-  vue
+## En cas de problème
 
-<br />
- <p align="center">
-<img src="./img/HACS_add_integration_01.png" height="500"/>
- <br />
- </p>
+| Message | Signification |
+| --- | --- |
+| Identifiants refusés | Client ID ou Client Secret erroné. Régénérez le secret sur le site de la passerelle si vous l'avez perdu. |
+| `ADAM-ERR0123` | Enedis n'a pas encore publié les données demandées. Réessayez plus tard dans la journée. |
+| Passerelle injoignable | Problème de réseau ou passerelle indisponible. L'intégration réessaiera seule. |
 
-- Tapez dans le champ de recherche qui vient d'apparaître : `myenedis` et
-  cliquez sur l'intégration
-
-<br />
- <p align="center">
-<img src="./img/HACS_add_integration_02.png" height="300"/>
- <br />
- </p>
-
-- Renseigner :
-
-  - Votre `token`
-  - Votre `code` (PDL)
-  - Si vous disposez d'un contrat heures pleines/heures creuses :
-    - Le prix des heures creuses
-    - Le prix des heures pleines
-  - cocher la case heures creuses si votre contrat comporte des heures
-    creuses
-  - vos heures creuses si différentes de celles proposées par enedis
-    exemple de format : `[['00:00','05:00'], ['22:00', '24:00']]`
-
-- Validez la saisie avec le bouton `Soumettre`
-
-<br />
- <p align="center">
-<img src="./img/HACS_add_integration_03.png" width="300"/>
- <br />
- </p>
-
-- Fermez la popup de confirmation en cliquant sur le bouton `Terminer`
-
-*Si vous ne voyez pas l'intégration dans la liste, effacer le cache de
-votre navigateur en faisant la combinaison de touche `CTRL+F5` ou
-`CTRL+SHIFT+R`*
-
-</details>
-<details>
-  <summary><b>En YAML << OBSOLETE >></b></summary>
-</details>
-
-### Redémarrer votre serveur Home Assistant
-
-## Entité disponible
-
-L'intégration crée l'entité `sensor.myenedis_<<votrecode>>`
-
-<br />
- <p align="center">
-<img src="./img/sensor_v2.png"/>
- <br />
- </p>
-
-## "Ca ne marche pas"
-
-### Forum HACF.FR
-
-______________________________________________________________________
-
-N'hésitez pas à aller faire un tour sur ce forum ou vous trouverez pleins
-d'informations
-
-https://forum.hacf.fr/t/hacs-ajoutez-des-modules-et-des-cartes-personnalisees/359
-
-______________________________________________________________________
-
-
-### Activer le débogue
-
-<details>
-  <summary><b>Via l'interface, temporairement : </b></summary><br />
-
-Avec des traces de débogue il est généralement plus facile d'identifier
-la cause d'un problème de fonctionnement.
-
-Une manière c'est d'activer les messages de débogue dans le fichier
-`config/home-assistant.log` en l'activant depuis l'interface.  Pour cela allez
-directement vers [Outils de Développement > Services](https://my.home-assistant.io/redirect/developer_services/).
-
-Puis, passer en mode `YAML` et copiez-collez le code suivant, puis cliquez
-`APPELER LE SERVICE`:
+Pour obtenir des journaux détaillés, ouvrez l'intégration, puis dans le
+menu choisissez « Activer la journalisation de débogage ». Reproduisez le
+problème, désactivez la journalisation et le fichier se télécharge. Vous
+pouvez aussi lancer cette action depuis Outils de développement > Actions.
 
 ```yaml
-service: logger.set_level
+action: logger.set_level
 data:
   myEnedis: debug
-
 ```
 
-En image:
+Les jetons et secrets sont masqués dans ces journaux. Vérifiez tout de même
+qu'ils ne contiennent rien de personnel avant de les publier, votre numéro
+de PDL y apparaît.
 
-<p align="center"><img src="./img/ha_debug.png" width="300"/></p>
+Le [fil de discussion du forum HACF](https://forum.hacf.fr/t/sensor-pour-enedis-apienedis/935)
+concerne le projet d'origine et reste une bonne source d'information sur
+les capteurs.
 
-Le fichier `config/home-assistant.log` se remplit alors de pleins de traces
-de débogue lié à `apiEnedis` connu comme `myEnedis` dans Home Assistant.
+## Limites connues
 
-
-Ceci continue jusqu'au redémarrage de Home Assistant ou jusqu'à ce que vous
-exécutez de la même manière que pour l'activation:
-
-
-```yaml
-service: logger.set_level
-data:
-  myEnedis: warning
-
-```
-</details>
-
+- L'icône de l'intégration ne s'affiche pas dans la liste des
+  intégrations. Home Assistant n'accepte les images locales que pour un
+  domaine en minuscules, et le renommer demanderait une migration des
+  entités.
+- Le tableau de bord Énergie peut afficher un avertissement sur la classe
+  d'état de certains capteurs, hérité du projet d'origine.
+- La passerelle EnedisGateway a été annoncée comme arrêtée par l'auteur
+  d'origine. Le choix est conservé mais n'a pas été testé.
 
 ## Historique des versions
 
-Cette partie n'est pas tenu à jour.
+**2.8.1** Prix et plages des heures creuses déplacés sur un écran affiché
+seulement si le contrat en comporte. Dossier d'images de l'intégration.
+
+**2.8.0** Formulaire de configuration refait, champs Client ID et Client
+Secret séparés, vérification des identifiants, messages d'erreur lisibles
+sur la carte, jeton V1 masqué dans les journaux, corrections diverses.
+
+**2.7.0** Prise en charge de la passerelle MyElectricalData V2. Corrections
+pour Home Assistant 2025.12 et suivants.
 
 <details>
-  <summary><b>VERSION</b></summary>
+  <summary><b>Versions du projet d'origine (jusqu'à 2.2.0)</b></summary>
 
 **2.2.0** activation de myElectricData & du production sensor
 

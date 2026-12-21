@@ -54,6 +54,7 @@ except ImportError:
 
 
 from . import myClientEnedis
+from .myCallV2 import maskSecret
 
 from .const import (  # isort:skip
     CONF_TOKEN,
@@ -76,6 +77,15 @@ from .const import (  # isort:skip
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+def _toFloat(value, name: str) -> float:
+    """Prix saisi dans le formulaire -> nombre (virgule décimale acceptée)."""
+    try:
+        return float(str(value).strip().replace(",", ".") or "0")
+    except (TypeError, ValueError):
+        _LOGGER.error("%s illisible (%s), remplacé par 0", name, value)
+        return 0.0
+
 
 SCAN_INTERVAL = timedelta(
     hours=3, minutes=00
@@ -127,7 +137,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def _update(call):
         _LOGGER.info("Event received: %s", call.data)
-        await coordinator_enedis._async_update_data_enedis()
+        # Événement update_enedis : mise à jour immédiate, sans attendre la
+        # plage horaire quotidienne, puis rafraîchissement des capteurs.
+        client = getattr(coordinator_enedis, "clientEnedis", None)
+        if client is not None:
+            client.setForceUpdate(True)
+        try:
+            await coordinator_enedis.async_refresh()
+        finally:
+            if client is not None:
+                client.setForceUpdate(False)
 
     if hass.state == CoreState.running:
         await _enable_scheduled_myEnedis()
@@ -216,7 +235,13 @@ class sensorEnedisCoordinator(DataUpdateCoordinator):
 
     async def async_set_options(self):
         """Set options for entry."""
-        _LOGGER.info(f"async_set_options - proc -- {self.entry.options}")
+        _LOGGER.info(
+            "async_set_options - proc -- %s",
+            {
+                k: (maskSecret(v) if k == CONF_TOKEN else v)
+                for k, v in self.entry.options.items()
+            },
+        )
         if not self.entry.options:
             _LOGGER.info(".config_entry.options()")
             data = {**self.entry.data}
@@ -238,11 +263,13 @@ class sensorEnedisCoordinator(DataUpdateCoordinator):
 
     def update_OptionsMyEnedis(self):
         _LOGGER.info(
-            "update_MyEnedis pre-getini for {}".format(self.entry.options["token"])
+            "update_MyEnedis pre-getini for {}".format(
+                maskSecret(self.entry.options["token"])
+            )
         )
         _LOGGER.info("getInit()")
-        hccost = float(self.entry.options.get(HC_COST, "0.0"))
-        hpcost = float(self.entry.options.get(HP_COST, "0.0"))
+        hccost = _toFloat(self.entry.options.get(HC_COST, "0.0"), HC_COST)
+        hpcost = _toFloat(self.entry.options.get(HP_COST, "0.0"), HP_COST)
         serviceEnedis = self.entry.options.get(CONF_SERVICE_ENEDIS, "enedisGateway")
         token, code = (
             self.entry.options[CONF_TOKEN],
@@ -252,12 +279,22 @@ class sensorEnedisCoordinator(DataUpdateCoordinator):
         heurescreusesch = self.entry.options.get(HEURES_CREUSES, "[]")
         if heurescreusesch == "":
             heurescreusesch = "[]"
-        heurescreuses = ast.literal_eval(heurescreusesch)
+        try:
+            heurescreuses = ast.literal_eval(heurescreusesch)
+            if not isinstance(heurescreuses, (list, tuple)):
+                raise ValueError("liste attendue")
+        except (ValueError, SyntaxError):
+            _LOGGER.error(
+                "heures creuses illisibles (%s), ignorées : format attendu "
+                "[['00:00','05:00'], ['22:00', '24:00']]",
+                heurescreusesch,
+            )
+            heurescreuses = []
         self._PDL_ID = code
         _LOGGER.info(
             "options - proc -- %s %s %s %s %s %s %s",
             serviceEnedis,
-            token,
+            maskSecret(token),
             code,
             hccost,
             hpcost,

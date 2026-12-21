@@ -3,33 +3,132 @@
     "config": {
         "step": {
             "user": {
+                "title": "MyEnedis : choix de la passerelle",
+                "description": "Choisissez le service qui fournit vos données Linky. Les comptes créés sur www.v2.myelectricaldata.fr utilisent MyElectricalData V2.",
                 "data": {
-                    "serviceEnedis": "serviceEnedis",
-                    "token": "Votre Token",
-                    "code": "Votre Code",
-                    "hc_cout": "prix HC ( ex : 0.01 )",
-                    "hp_cout": "prix HP ( ex : 0.01 )",
-                    "heuresCreusesON": "Cocher si vous avez des heures creuses",
-                    "heures_creuses": "heures creuses, exemple : [['00:00','05:00'], ['22:00', '24:00']]"
+                    "enedisGateway": "Passerelle"
+                }
+            },
+            "v2": {
+                "title": "MyElectricalData V2",
+                "description": "Les identifiants se trouvent sur www.v2.myelectricaldata.fr, dans Paramètres > API.",
+                "data": {
+                    "client_id": "Client ID",
+                    "client_secret": "Client Secret",
+                    "code": "Numéro de PDL",
+                    "hp_cout": "Prix du kWh (€)",
+                    "heuresCreusesON": "Mon contrat a des heures creuses"
                 },
-                "title": "MyEnedis configuration"
+                "data_description": {
+                    "client_id": "Commence par cli_.",
+                    "client_secret": "Affiché une seule fois à sa création. S'il est perdu, régénérez-le depuis la même page.",
+                    "code": "Point de livraison à 14 chiffres, indiqué sur votre facture d'électricité.",
+                    "hp_cout": "Votre prix unique en tarif de base, ou le prix des heures pleines si votre contrat a des heures creuses. Exemple : 0,2016.",
+                    "heuresCreusesON": "Si la case est activée, l'écran suivant demande le prix et les plages des heures creuses. Laissez-la désactivée en tarif de base."
+                }
+            },
+            "v1": {
+                "title": "Jeton d'accès",
+                "description": "Saisissez le jeton fourni par la passerelle.",
+                "data": {
+                    "token": "Jeton",
+                    "code": "Numéro de PDL",
+                    "hp_cout": "Prix du kWh (€)",
+                    "heuresCreusesON": "Mon contrat a des heures creuses"
+                },
+                "data_description": {
+                    "token": "Jeton d'accès de la passerelle V1.",
+                    "code": "Point de livraison à 14 chiffres, indiqué sur votre facture d'électricité.",
+                    "hp_cout": "Votre prix unique en tarif de base, ou le prix des heures pleines si votre contrat a des heures creuses. Exemple : 0,2016.",
+                    "heuresCreusesON": "Si la case est activée, l'écran suivant demande le prix et les plages des heures creuses. Laissez-la désactivée en tarif de base."
+                }
+            },
+            "offpeak": {
+                "title": "Heures creuses",
+                "description": "Renseignez le tarif et, si besoin, les plages de vos heures creuses.",
+                "data": {
+                    "hc_cout": "Prix du kWh en heures creuses (€)",
+                    "heures_creuses": "Plages d'heures creuses (facultatif)"
+                },
+                "data_description": {
+                    "hc_cout": "Exemple : 0,1579.",
+                    "heures_creuses": "Laissez vide pour utiliser les plages de votre contrat Enedis. Sinon, par exemple : 22:30-06:30 ou 01:00-07:00, 12:30-14:30."
+                }
             }
+        },
+        "error": {
+            "required": "Ce champ est obligatoire.",
+            "client_id_invalid": "Saisissez uniquement le Client ID, sans le secret ni deux-points.",
+            "pdl_invalid": "Le PDL doit comporter exactement 14 chiffres.",
+            "price_invalid": "Prix illisible. Exemple attendu : 0,2016.",
+            "offpeak_invalid": "Plages illisibles. Exemple attendu : 22:30-06:30.",
+            "invalid_auth": "Identifiants refusés par MyElectricalData. Vérifiez le Client ID et le Client Secret.",
+            "cannot_connect": "MyElectricalData est injoignable pour le moment. Réessayez plus tard."
+        },
+        "abort": {
+            "already_configured": "Ce point de livraison est déjà configuré."
         }
     },
     "options": {
         "step": {
             "init": {
+                "title": "MyEnedis : options",
+                "description": "Choisissez le service qui fournit vos données Linky. Les comptes créés sur www.v2.myelectricaldata.fr utilisent MyElectricalData V2.",
                 "data": {
-                    "serviceEnedis": "serviceEnedis",
-                    "token": "Votre Token",
-                    "code": "Votre Code",
-                    "hc_cout": "prix HC ( ex : 0.01 )",
-                    "hp_cout": "prix HP ( ex : 0.01 )",
-                    "heuresCreusesON": "Cocher si vous avez des heures creuses",
-                    "heures_creuses": "heures creuses, exemple : [['00:00','05:00'], ['22:00', '24:00']]"
+                    "enedisGateway": "Passerelle"
+                }
+            },
+            "v2": {
+                "title": "MyEnedis : options",
+                "description": "Les identifiants se trouvent sur www.v2.myelectricaldata.fr, dans Paramètres > API. Point de livraison : {pdl} (non modifiable ; pour en changer, supprimez l'entrée et recréez-la).",
+                "data": {
+                    "client_id": "Client ID",
+                    "client_secret": "Client Secret",
+                    "hp_cout": "Prix du kWh (€)",
+                    "heuresCreusesON": "Mon contrat a des heures creuses"
                 },
-                "title": "MyEnedis Options"
+                "data_description": {
+                    "client_id": "Commence par cli_.",
+                    "client_secret": "Affiché une seule fois à sa création. S'il est perdu, régénérez-le depuis la même page.",
+                    "hp_cout": "Votre prix unique en tarif de base, ou le prix des heures pleines si votre contrat a des heures creuses. Exemple : 0,2016.",
+                    "heuresCreusesON": "Si la case est activée, l'écran suivant demande le prix et les plages des heures creuses. Laissez-la désactivée en tarif de base."
+                }
+            },
+            "v1": {
+                "title": "MyEnedis : options",
+                "description": "Saisissez le jeton fourni par la passerelle. Point de livraison : {pdl} (non modifiable ; pour en changer, supprimez l'entrée et recréez-la).",
+                "data": {
+                    "token": "Jeton",
+                    "hp_cout": "Prix du kWh (€)",
+                    "heuresCreusesON": "Mon contrat a des heures creuses"
+                },
+                "data_description": {
+                    "token": "Jeton d'accès de la passerelle V1.",
+                    "hp_cout": "Votre prix unique en tarif de base, ou le prix des heures pleines si votre contrat a des heures creuses. Exemple : 0,2016.",
+                    "heuresCreusesON": "Si la case est activée, l'écran suivant demande le prix et les plages des heures creuses. Laissez-la désactivée en tarif de base."
+                }
+            },
+            "offpeak": {
+                "title": "Heures creuses",
+                "description": "Renseignez le tarif et, si besoin, les plages de vos heures creuses.",
+                "data": {
+                    "hc_cout": "Prix du kWh en heures creuses (€)",
+                    "heures_creuses": "Plages d'heures creuses (facultatif)"
+                },
+                "data_description": {
+                    "hc_cout": "Exemple : 0,1579.",
+                    "heures_creuses": "Laissez vide pour utiliser les plages de votre contrat Enedis. Sinon, par exemple : 22:30-06:30 ou 01:00-07:00, 12:30-14:30."
+                }
             }
+        },
+        "error": {
+            "required": "Ce champ est obligatoire.",
+            "client_id_invalid": "Saisissez uniquement le Client ID, sans le secret ni deux-points.",
+            "pdl_invalid": "Le PDL doit comporter exactement 14 chiffres.",
+            "price_invalid": "Prix illisible. Exemple attendu : 0,2016.",
+            "offpeak_invalid": "Plages illisibles. Exemple attendu : 22:30-06:30.",
+            "invalid_auth": "Identifiants refusés par MyElectricalData. Vérifiez le Client ID et le Client Secret.",
+            "cannot_connect": "MyElectricalData est injoignable pour le moment. Réessayez plus tard."
         }
     }
 }
