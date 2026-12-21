@@ -5,6 +5,7 @@ try:
         __nameMyEnedis__,
         _ENEDIS_MyElectricData,
         _ENEDIS_EnedisGateway,
+        _ENEDIS_MyElectricDataV2,
     )
 
 except ImportError:
@@ -18,6 +19,7 @@ import re
 import sys
 
 from . import apiconst as API
+from . import myCallV2 as V2
 
 _LOGGER = logging.getLogger(__nameMyEnedis__)
 
@@ -51,7 +53,8 @@ class myCall:
         self._contentHeaderMyEnedis = "home-assistant-myEnedis"
         self._serviceEnedis = None
         self._serverNameUrl = {'enedisGateway': "https://enedisgateway.tech/api",
-                               'myElectricalData': "https://www.myelectricaldata.fr"}
+                               'myElectricalData': "https://www.myelectricaldata.fr",
+                               'myElectricalDataV2': V2.BASE_URL}
 
     @staticmethod
     def sanitizeCounter() -> int:
@@ -84,11 +87,24 @@ class myCall:
             "ha_sensor_myenedis_version": self._version,
         }
 
+    @staticmethod
+    def safeHeaders(headers) -> dict:
+        """En-têtes affichables dans un journal : jeton masqué."""
+        if not isinstance(headers, dict):
+            return {}
+        return {
+            k: (V2.maskSecret(v) if k.lower() == "authorization" else v)
+            for k, v in headers.items()
+        }
+
     def getServiceEnedis(self):
         return self._serviceEnedis
 
     def isMyElectricData(self, serviceEnedis):
         return serviceEnedis == _ENEDIS_MyElectricData
+
+    def isMyElectricDataV2(self, serviceEnedis):
+        return serviceEnedis == _ENEDIS_MyElectricDataV2
 
     def isEnedisGateway(self, serviceEnedis):
         return serviceEnedis == _ENEDIS_EnedisGateway
@@ -131,6 +147,10 @@ class myCall:
 
     def saveApiReturn(self, idx: int, data: str):
         """Save return from API to index file to produce test data"""
+        # Uniquement en journalisation de débogage : inutile d'écrire chaque
+        # réponse sur le disque en fonctionnement normal.
+        if not _LOGGER.isEnabledFor(logging.DEBUG):
+            return
         import os
 
         fname = os.path.dirname(__file__) + f"/myEnedis/test_data/data_{idx}.txt"
@@ -175,8 +195,119 @@ class myCall:
         else:
             return None
 
+    def post_and_get_json_v2(self, serviceEnedis, data):
+        """Appel de la passerelle MyElectricalData V2.
+
+        Renvoie la réponse dans la même forme que la V1, erreurs comprises.
+        Ni le client_secret ni le jeton ne sont écrits dans les journaux.
+        """
+        import random
+        import time
+
+        import requests
+
+        if not myCall.isAvailable():
+            _LOGGER.warning(
+                "Nombre d'appels à l'API dépassé,"
+                " ou dernière erreur trop récente"
+            )
+            dataAnswer = V2.errorAnswer("UNAVAILABLE", "Indisponible, essayez plus tard")
+            self.setLastAnswer(dataAnswer)
+            return dataAnswer
+
+        try:
+            client_id, client_secret = V2.splitCredentials(self._token)
+            path, query = V2.buildRequest(data)
+        except (V2.CredentialsError, ValueError, KeyError) as error:
+            _LOGGER.error("MyElectricalData V2 : %s", error)
+            dataAnswer = V2.errorAnswer("V2_CONFIG", str(error))
+            self.setLastAnswer(dataAnswer)
+            return dataAnswer
+
+        # Courte pause aléatoire entre deux appels. L'heure de départ de la
+        # mise à jour quotidienne est déjà tirée au hasard par installation.
+        sleepDuration = random.uniform(
+            min(INITIAL_CALL_DELAY, V2.MIN_CALL_DELAY),
+            min(MAX_CALL_DELAY, V2.MAX_CALL_DELAY),
+        )
+        _LOGGER.debug(f"Sleeping {sleepDuration}s")
+        time.sleep(sleepDuration)
+
+        counter = myCall.increaseCallCounter()
+        logPrefix = f"====== Appel http V2 #{counter} !!! "
+        _LOGGER.info(f"{logPrefix}{data.get('type')} {query} =====")
+
+        baseUrl = self._serverNameUrl[serviceEnedis]
+        session = requests.Session()
+        session.verify = True
+        dataAnswer = None
+        try:
+            for attempt in range(2):
+                token = V2.TokenStore.get(
+                    session, client_id, client_secret, baseUrl, force=attempt > 0
+                )
+                response = session.get(
+                    baseUrl + path,
+                    params=query,
+                    headers={
+                        "Accept": "application/json",
+                        "Authorization": f"Bearer {token}",
+                        V2.FORMAT_HEADER: V2.FORMAT_2026,
+                    },
+                    timeout=V2.REQUEST_TIMEOUT,
+                )
+                if response.status_code in (401, 403) and attempt == 0:
+                    # Jeton révoqué ou secret régénéré : un seul nouvel essai.
+                    V2.TokenStore.invalidate(client_id)
+                    continue
+                try:
+                    body = response.json()
+                except ValueError:
+                    body = None
+                if body is None and response.status_code < 400:
+                    dataAnswer = V2.errorAnswer(
+                        "UNKERROR_PAYLOAD", "réponse non JSON de la passerelle"
+                    )
+                else:
+                    _LOGGER.debug(f"{logPrefix}brut : {V2.summarize(body)} =====")
+                    dataAnswer = V2.decodeResponse(
+                        data["type"], response.status_code, body, data
+                    )
+                break
+        except requests.exceptions.Timeout:
+            myCall.handleTimeout()
+            _LOGGER.error(f"{logPrefix}requests.exceptions.Timeout")
+            dataAnswer = V2.errorAnswer("UNKERROR_TIMEOUT", "Timeout")
+        except V2.AuthError as error:
+            _LOGGER.error(f"{logPrefix}{error}")
+            dataAnswer = V2.errorAnswer("V2_AUTH", str(error))
+        except requests.exceptions.RequestException as error:
+            _LOGGER.error(f"{logPrefix}{type(error).__name__}")
+            dataAnswer = V2.errorAnswer("UNKERROR_NETWORK", type(error).__name__)
+
+        if isinstance(dataAnswer, dict) and API.ERROR_CODE in dataAnswer:
+            # ADAM-ERR0069 : pas de production sur ce point, réponse normale
+            # pour un site qui ne produit pas (même tolérance qu'en V1).
+            code = dataAnswer[API.ERROR_CODE]
+            level = logging.ERROR
+            if code == "ADAM-ERR0069":
+                level = logging.DEBUG
+            elif code == V2.NO_DATA_CODE:
+                level = logging.WARNING
+            _LOGGER.log(
+                level,
+                f"{logPrefix}erreur : {dataAnswer} =====",
+            )
+        else:
+            _LOGGER.debug(f"{logPrefix}reponse : {dataAnswer} =====")
+        self.setLastAnswer(dataAnswer)
+        return dataAnswer
+
     def post_and_get_json(self, serviceEnedis=None, params=None,
                           data=None, headers=None):
+        if self.isMyElectricDataV2(serviceEnedis):
+            return self.post_and_get_json_v2(serviceEnedis, data)
+
         import json
         import random
         import time
@@ -242,7 +373,7 @@ class myCall:
                 response.raise_for_status()
                 dataAnswer = response.json()
                 self.setLastAnswer(dataAnswer)
-                _LOGGER.info(f"{logPrefix}headers : {headers} =====")
+                _LOGGER.info(f"{logPrefix}headers : {self.safeHeaders(headers)} =====")
                 _LOGGER.info(f"{logPrefix}data : {data} =====")
                 _LOGGER.info(f"{logPrefix}reponse : {dataAnswer} =====")
                 maxTriesToGo = 0  # Done
@@ -264,7 +395,7 @@ class myCall:
                     "__token_refresh_401" not in response.text
                 ):
                     _LOGGER.error("*" * 60)
-                    _LOGGER.error(f"header : {headers} ")
+                    _LOGGER.error(f"header : {self.safeHeaders(headers)} ")
                     _LOGGER.error(f"params : {params} ")
                     _LOGGER.error(f"data : {json.dumps(data)} ")
                     _LOGGER.error(f"Error JSON : {response.text} ")

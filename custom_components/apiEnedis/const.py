@@ -64,6 +64,9 @@ _production = "production"
 
 _ENEDIS_MyElectricData = "myElectricalData"
 _ENEDIS_EnedisGateway = "enedisGateway"
+# Passerelle www.v2.myelectricaldata.fr : le champ token contient
+# client_id:client_secret
+_ENEDIS_MyElectricDataV2 = "myElectricalDataV2"
 
 PLATFORMS = ["sensor"]
 
