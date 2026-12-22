@@ -135,6 +135,9 @@ def userMessage(code: Any, message: Any = "") -> str:
     if known:
         return known
     text = str(message or "").strip()
+    # Réponse d'Enedis pour une journée qui n'est pas encore publiée
+    if "sous-ressource" in text or "Not Found" in text:
+        return _USER_MESSAGES[NO_DATA_CODE]
     return f"{text} ({code})" if text else f"Erreur {code}"
 
 

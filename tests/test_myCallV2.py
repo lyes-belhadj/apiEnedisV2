@@ -366,3 +366,13 @@ def test_measure_empty_is_no_data_error():
     out = V2.measureFromV2({"meter_reading": {"interval_reading": []}},
                            "daily_consumption")
     assert out["error_code"] == V2.NO_DATA_CODE
+
+
+def test_user_message_unpublished_day():
+    text = V2.userMessage(
+        "ENEDIS_ERROR",
+        "Failed to fetch 2026-12-21 to 2026-12-22: Not Found: "
+        "La sous-ressource demandée n existe pas.",
+    )
+    assert text == V2.userMessage(V2.NO_DATA_CODE)
+    assert V2.userMessage("ENEDIS_ERROR", "autre panne") == "autre panne (ENEDIS_ERROR)"

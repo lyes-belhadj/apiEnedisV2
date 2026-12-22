@@ -43,6 +43,11 @@ from .myEnedisSensorYesterdayCostCoordinator import (
 
 from .myEnedisSensorCoordinatorEcoWatt import myEnedisSensorCoordinatorEcoWatt
 from .myEnedisSensorCoordinatorTempo import myEnedisSensorCoordinatorTempo
+from .myEnedisCounters import (
+    myEnedisCostCounter,
+    myEnedisEnergyCounter,
+    myEnedisPriceSensor,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -122,6 +127,11 @@ async def async_setup_entry(
             )
         else:
             pass
+
+    # Capteurs destinés au tableau Énergie
+    entities.append(myEnedisEnergyCounter(coordinator_enedis))
+    entities.append(myEnedisCostCounter(coordinator_enedis))
+    entities.append(myEnedisPriceSensor(coordinator_enedis))
 
     async_add_entities(
         entities,

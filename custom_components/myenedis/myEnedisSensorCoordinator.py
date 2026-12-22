@@ -20,6 +20,7 @@ except ImportError:
     pass
 
 
+from .holdLast import Holder
 from .const import __VERSION__, ENTITY_DELAI, __name__, _consommation, _production
 from .sensorEnedis import manageSensorState
 
@@ -89,6 +90,7 @@ class myEnedisSensorCoordinator(CoordinatorEntity, RestoreEntity):
         state = await self.async_get_last_state()
         if state:
             self._state = state.state
+        self._holder().restore(state)
 
         # TEST info
         try:
@@ -106,6 +108,12 @@ class myEnedisSensorCoordinator(CoordinatorEntity, RestoreEntity):
         self.async_on_remove(self.coordinator.async_add_listener(update))
         asyncio.create_task(self._async_update())
 
+    def _holder(self) -> Holder:
+        """Dernier état valide, créé à la première utilisation."""
+        if getattr(self, "_holdLast", None) is None:
+            self._holdLast = Holder()
+        return self._holdLast
+
     def _update_state(self):
         """Update sensors state."""
         self._attributes = {
@@ -113,7 +121,10 @@ class myEnedisSensorCoordinator(CoordinatorEntity, RestoreEntity):
         }
         status_counts, state = self._myDataSensorEnedis.getStatus(self._typeSensor)
         self._attributes.update(status_counts)
-        self._state = state
+        # Veille pas encore publiée : on garde la dernière mise à jour réussie
+        self._state, self._attributes = self._holder().apply(
+            self._myDataSensorEnedis._myDataEnedis, state, self._attributes
+        )
 
     def _update(self):
         """Update device state."""

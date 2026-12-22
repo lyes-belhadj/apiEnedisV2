@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import datetime
 import logging
 import traceback
 from datetime import timedelta
@@ -56,6 +57,7 @@ except ImportError:
 from . import myClientEnedis
 from .myCallV2 import maskSecret
 from .migration import async_adopt_old_entry
+from . import counters
 
 from .const import (  # isort:skip
     CONF_TOKEN,
@@ -140,11 +142,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator_enedis.update_interval = timedelta(seconds=DEFAULT_SCAN_INTERVAL)
         await coordinator_enedis.async_refresh()
 
+    lastForce: dict = {}
+
     async def _update(call):
         _LOGGER.info("Event received: %s", call.data)
         # Événement update_enedis : mise à jour immédiate, sans attendre la
         # plage horaire quotidienne, puis rafraîchissement des capteurs.
         client = getattr(coordinator_enedis, "clientEnedis", None)
+        # Chaque mise à jour forcée coûte une quinzaine d'appels : des
+        # demandes rapprochées épuisent le quota de la journée.
+        now = datetime.datetime.now()
+        if not counters.forceAllowed(lastForce.get("at"), now):
+            _LOGGER.warning(
+                "Mise à jour forcée ignorée : la précédente date de moins de"
+                " %s minutes",
+                int(counters.FORCE_MIN_DELAY.total_seconds() // 60),
+            )
+            return
+        lastForce["at"] = now
         if client is not None:
             client.setForceUpdate(True)
         try:

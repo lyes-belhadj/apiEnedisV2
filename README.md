@@ -134,7 +134,9 @@ sont conservés.
   tirée au hasard entre 9 h 30 et 15 h 30, puis réessaie jusqu'à 23 h 30
   en cas d'échec. Elle se limite à 50 appels par jour.
 - Pour forcer une mise à jour, allez dans Outils de développement >
-  Événements et déclenchez l'événement `update_enedis`.
+  Événements et déclenchez l'événement `update_enedis`. Une mise à jour
+  forcée consomme une quinzaine d'appels. Une nouvelle demande est ignorée
+  pendant dix minutes pour ne pas épuiser le quota de la journée.
 - Les réponses sont mises en cache dans le dossier
   `custom_components/myenedis/myEnedis/<PDL>/`.
 
@@ -144,6 +146,35 @@ L'intégration crée, pour chaque PDL, un capteur principal
 `sensor.myenedis_<PDL>` dont les attributs alimentent la carte, ainsi que
 des capteurs d'énergie, de coût, d'historique (total, heures pleines,
 heures creuses), de production, Tempo et EcoWatt.
+
+## Tableau Énergie
+
+Trois capteurs sont prévus pour le tableau Énergie de Home Assistant.
+
+| Capteur | Rôle |
+| --- | --- |
+| `myEnedis.compteur.<PDL>` | Énergie consommée en kWh. Chaque journée publiée par Enedis y est ajoutée une seule fois. |
+| `myEnedis.compteur.cout.<PDL>` | Coût cumulé en euros, calculé avec les prix de la configuration et la part d'heures creuses de chaque journée. |
+| `myEnedis.prix.<PDL>` | Prix du kWh en vigueur (heures pleines ou creuses selon l'heure). |
+
+Dans Paramètres > Tableaux de bord > Énergie, ajoutez une consommation
+réseau, choisissez `myEnedis.compteur.<PDL>`, puis dans « Suivi des coûts »
+sélectionnez « Utiliser une entité de suivi des coûts totaux » avec
+`myEnedis.compteur.cout.<PDL>`. Le prix n'a ainsi pas à être saisi une
+seconde fois.
+
+À savoir.
+
+- Le compteur démarre à zéro à l'installation et ne rattrape pas
+  l'historique, pour ne pas créer une barre artificielle le premier jour.
+- Enedis publiant les données le lendemain, la consommation d'une journée
+  apparaît dans le tableau à la date de sa publication, soit un jour plus
+  tard.
+- Si Home Assistant reste arrêté plus de sept jours, les journées plus
+  anciennes ne sont pas rattrapées.
+- N'ajoutez qu'une seule source de consommation. Les anciens capteurs
+  `myEnedis.energy.<PDL>` et `myEnedis.energy.Hours.<PDL>` restent
+  disponibles mais ne doivent pas être cumulés avec le compteur.
 
 ## Carte
 
@@ -190,6 +221,17 @@ les capteurs.
   d'origine. Le choix est conservé mais n'a pas été testé.
 
 ## Historique des versions
+
+**3.1.0** Trois capteurs pour le tableau Énergie (compteur d'énergie, coût
+cumulé, prix du kWh), qui évitent de ressaisir le prix. Délai de dix minutes
+entre deux mises à jour forcées.
+
+**3.0.1** Les capteurs conservent leur dernière valeur connue tant qu'Enedis
+n'a pas publié la journée de la veille, au lieu de retomber à zéro (carte
+vide chaque nuit, historique en « donnée indisponible »). Le cumul d'énergie
+ne produit plus de consommation négative dans le tableau Énergie, ni lors
+d'une absence de données, ni au 1er janvier. Message lisible quand une
+journée n'est pas encore publiée.
 
 **3.0.0** Domaine renommé en `myenedis` et dossier renommé en `myenedis`,
 pour l'installation par lien GitHub et l'affichage de l'icône. Reprise

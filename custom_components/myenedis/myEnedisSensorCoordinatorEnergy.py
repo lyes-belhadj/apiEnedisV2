@@ -19,6 +19,7 @@ except ImportError:
     pass
 
 
+from .holdLast import Holder
 from .const import __VERSION__, ENTITY_DELAI, __name__, _consommation, _production
 from .sensorEnedis import manageSensorState
 
@@ -87,6 +88,7 @@ class myEnedisSensorCoordinatorEnergy(CoordinatorEntity, RestoreEntity):
         state = await self.async_get_last_state()
         if state:
             self._state = state.state
+        self._holder().restore(state)
 
         # TEST info
         try:
@@ -107,19 +109,31 @@ class myEnedisSensorCoordinatorEnergy(CoordinatorEntity, RestoreEntity):
         if not state:
             return
 
+    def _holder(self) -> Holder:
+        """Dernier état valide, créé à la première utilisation."""
+        if getattr(self, "_holdLast", None) is None:
+            self._holdLast = Holder()
+        return self._holdLast
+
     def _update_state(self):
         """Update sensors state."""
         self._attributes = {
             ATTR_ATTRIBUTION: "",
             "device_class": "energy",
-            "state_class": "total",
+            # Cumul de l'année en cours : il repart de zéro au 1er janvier.
+            # « total_increasing » fait compter cette remise à zéro comme un
+            # nouveau cycle et non comme une consommation négative.
+            "state_class": "total_increasing",
             "unit_of_measurement": self._unit,
-            "last_reset": "2021-01-01T00:00:00",  # à corriger plus tard !!
         }
         status_counts, state = self._myDataSensorEnedis.getStatusEnergy(
             self._typeSensor
         )
-        self._state = state
+        # Un cumul qui retombe à 0 faute de données serait compté comme une
+        # consommation négative : on garde la dernière valeur valide.
+        self._state, self._attributes = self._holder().apply(
+            self._myDataSensorEnedis._myDataEnedis, state, self._attributes
+        )
 
     def _update(self):
         """Update device state."""
