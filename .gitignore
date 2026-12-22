@@ -1,5 +1,5 @@
 # "local" directory
-custom_components/apiEnedis/myEnedis
+custom_components/myenedis/myEnedis
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
