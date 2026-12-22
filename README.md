@@ -30,8 +30,13 @@ avec un nouveau mode de connexion, que l'intégration d'origine ne gère pas.
 - Une mise à jour forcée par l'événement `update_enedis` qui fonctionne en
   dehors de la plage horaire habituelle.
 
-Les capteurs gardent les mêmes noms et les mêmes attributs que dans le
-projet d'origine. Une installation existante est reprise telle quelle.
+- Un domaine technique en minuscules (`myenedis`), exigé par les versions
+  récentes de Home Assistant pour l'installation par lien GitHub et pour
+  l'affichage de l'icône de l'intégration.
+
+Les capteurs gardent les mêmes noms, les mêmes identifiants et les mêmes
+attributs que dans le projet d'origine. Une installation existante est
+reprise automatiquement, voir plus bas.
 
 ## État des tests
 
@@ -40,7 +45,8 @@ automatiques avec une passerelle simulée, puis sur une seule installation
 réelle (Home Assistant 2026.12, tarif de base). Sur cette installation,
 l'authentification V2 et la lecture du contrat fonctionnent. La lecture des
 mesures quotidiennes réelles est en cours de validation. Les contrats avec
-heures creuses, Tempo et la production n'ont été testés qu'en simulation.
+heures creuses, Tempo et la production n'ont été testés qu'en simulation,
+de même que la reprise d'une ancienne installation.
 
 Les retours sont bienvenus dans l'onglet Issues de ce dépôt.
 
@@ -57,26 +63,38 @@ Les retours sont bienvenus dans l'onglet Issues de ce dépôt.
 
 ## Installation
 
-Ce fork utilise le même dossier (`apiEnedis`) et le même domaine
-(`myEnedis`) que le projet d'origine. Il le remplace et ne peut pas être
-installé à côté de lui.
+### Par lien GitHub ou avec HACS
+
+Ajoutez le dépôt `https://github.com/lyes-belhadj/myenedis` comme dépôt
+personnalisé de type « Intégration », installez puis redémarrez Home
+Assistant.
 
 ### Manuellement
 
-1. Téléchargez le contenu de ce dépôt.
-2. Copiez le dossier `custom_components/apiEnedis` dans le dossier
-   `custom_components` de votre configuration Home Assistant, en
-   remplaçant les fichiers existants.
+1. Téléchargez l'archive `myenedis.zip` de la dernière release.
+2. Décompressez-la dans un dossier `custom_components/myenedis` de votre
+   configuration Home Assistant.
 3. Redémarrez Home Assistant.
 
-### Avec HACS
+### Vous utilisiez une version 2.x ou le projet d'origine
 
-Dans HACS, ouvrez le menu en haut à droite, choisissez « Dépôts
-personnalisés », ajoutez `https://github.com/lyes-belhadj/apiEnedisV2`
-avec le type « Intégration », installez puis redémarrez Home Assistant.
-Si le projet d'origine est déjà installé par HACS, retirez d'abord son
-dépôt de HACS sans supprimer l'entrée de l'intégration. Cette méthode n'a
-pas encore été vérifiée avec ce fork.
+Depuis la version 3.0.0, le dossier s'appelle `myenedis` et non plus
+`apiEnedis`, et le domaine est `myenedis` au lieu de `myEnedis`. Home
+Assistant ne sait pas renommer une intégration, la reprise se fait donc
+ainsi.
+
+1. Faites une sauvegarde de Home Assistant.
+2. Installez cette version comme indiqué ci-dessus, sans supprimer
+   l'ancienne entrée de l'intégration.
+3. Redémarrez, puis allez dans Paramètres > Appareils et services >
+   Ajouter une intégration et cherchez `MyEnedis`.
+4. Un écran propose de reprendre la configuration existante. Validez.
+5. Supprimez ensuite le dossier `custom_components/apiEnedis` et, si vous
+   l'aviez installé par HACS, retirez l'ancien dépôt de HACS.
+
+Les capteurs gardent leurs identifiants, leurs réglages et leur historique.
+L'ancienne entrée est supprimée automatiquement. Les cartes et les
+automatisations n'ont pas à être modifiées.
 
 ## Configuration
 
@@ -118,7 +136,7 @@ sont conservés.
 - Pour forcer une mise à jour, allez dans Outils de développement >
   Événements et déclenchez l'événement `update_enedis`.
 - Les réponses sont mises en cache dans le dossier
-  `custom_components/apiEnedis/myEnedis/<PDL>/`.
+  `custom_components/myenedis/myEnedis/<PDL>/`.
 
 ## Entités
 
@@ -164,16 +182,18 @@ les capteurs.
 
 ## Limites connues
 
-- L'icône de l'intégration ne s'affiche pas dans la liste des
-  intégrations. Home Assistant n'accepte les images locales que pour un
-  domaine en minuscules, et le renommer demanderait une migration des
-  entités.
+- L'icône de l'intégration ne s'affiche qu'à partir de Home Assistant
+  2026.3.
 - Le tableau de bord Énergie peut afficher un avertissement sur la classe
   d'état de certains capteurs, hérité du projet d'origine.
 - La passerelle EnedisGateway a été annoncée comme arrêtée par l'auteur
   d'origine. Le choix est conservé mais n'a pas été testé.
 
 ## Historique des versions
+
+**3.0.0** Domaine renommé en `myenedis` et dossier renommé en `myenedis`,
+pour l'installation par lien GitHub et l'affichage de l'icône. Reprise
+automatique des installations existantes, capteurs et historique conservés.
 
 **2.8.1** Prix et plages des heures creuses déplacés sur un écran affiché
 seulement si le contrat en comporte. Dossier d'images de l'intégration.

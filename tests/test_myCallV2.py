@@ -7,9 +7,9 @@ import logging
 import pytest
 import requests_mock
 
-from custom_components.apiEnedis import myCallV2 as V2
-from custom_components.apiEnedis.myCall import myCall
-from custom_components.apiEnedis.myClientEnedis import myClientEnedis
+from custom_components.myenedis import myCallV2 as V2
+from custom_components.myenedis.myCall import myCall
+from custom_components.myenedis.myClientEnedis import myClientEnedis
 
 PDL = "12345678901234"
 CLIENT_ID = "cli_abcdef123456"
@@ -356,7 +356,7 @@ def test_summarize_hides_bulk():
 
 def test_measure_empty_is_no_data_error():
     """Liste de points vide : erreur lisible, jamais d'IndexError en aval."""
-    from custom_components.apiEnedis.myCheckData import myCheckData
+    from custom_components.myenedis.myCheckData import myCheckData
 
     empty = {"idPrm": PDL, "grandeur": [{"unite": "Wh", "points": []}]}
     out = V2.measureFromV2(empty, "daily_consumption")

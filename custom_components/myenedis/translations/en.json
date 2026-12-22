@@ -1,0 +1,144 @@
+{
+    "title": "MyEnedis",
+    "config": {
+        "step": {
+            "user": {
+                "title": "MyEnedis: gateway",
+                "description": "Choose the service that provides your Linky data. Accounts created on www.v2.myelectricaldata.fr use MyElectricalData V2.",
+                "data": {
+                    "enedisGateway": "Gateway"
+                }
+            },
+            "v2": {
+                "title": "MyElectricalData V2",
+                "description": "Your credentials are on www.v2.myelectricaldata.fr, under Paramètres > API.",
+                "data": {
+                    "client_id": "Client ID",
+                    "client_secret": "Client Secret",
+                    "code": "PDL number",
+                    "hp_cout": "Price per kWh (€)",
+                    "heuresCreusesON": "My contract has off-peak hours"
+                },
+                "data_description": {
+                    "client_id": "Starts with cli_.",
+                    "client_secret": "Shown only once when created. If lost, regenerate it from the same page.",
+                    "code": "14-digit delivery point number, printed on your electricity bill.",
+                    "hp_cout": "Your single price on a flat tariff, or the peak price if your contract has off-peak hours. Example: 0.2016.",
+                    "heuresCreusesON": "When enabled, the next screen asks for the off-peak price and time ranges. Leave it off on a flat tariff."
+                }
+            },
+            "v1": {
+                "title": "Access token",
+                "description": "Enter the token provided by the gateway.",
+                "data": {
+                    "token": "Token",
+                    "code": "PDL number",
+                    "hp_cout": "Price per kWh (€)",
+                    "heuresCreusesON": "My contract has off-peak hours"
+                },
+                "data_description": {
+                    "token": "Access token of the V1 gateway.",
+                    "code": "14-digit delivery point number, printed on your electricity bill.",
+                    "hp_cout": "Your single price on a flat tariff, or the peak price if your contract has off-peak hours. Example: 0.2016.",
+                    "heuresCreusesON": "When enabled, the next screen asks for the off-peak price and time ranges. Leave it off on a flat tariff."
+                }
+            },
+            "offpeak": {
+                "title": "Off-peak hours",
+                "description": "Enter your off-peak price and, if needed, your off-peak time ranges.",
+                "data": {
+                    "hc_cout": "Off-peak price per kWh (€)",
+                    "heures_creuses": "Off-peak time ranges (optional)"
+                },
+                "data_description": {
+                    "hc_cout": "Example: 0.1579.",
+                    "heures_creuses": "Leave empty to use the ranges of your Enedis contract. Otherwise, for example: 22:30-06:30 or 01:00-07:00, 12:30-14:30."
+                }
+            },
+            "reprise": {
+                "title": "Existing configuration found",
+                "description": "A configuration from the previous version of MyEnedis exists for delivery point {pdl}. You can reuse it as is. Sensors keep their identifiers and history, and the old entry is removed.",
+                "data": {
+                    "reprise": "Reuse this configuration"
+                },
+                "data_description": {
+                    "reprise": "Turn this off to enter a new configuration."
+                }
+            }
+        },
+        "error": {
+            "required": "This field is required.",
+            "client_id_invalid": "Enter the Client ID only, without the secret or a colon.",
+            "pdl_invalid": "The PDL must be exactly 14 digits.",
+            "price_invalid": "Unreadable price. Expected example: 0.2016.",
+            "offpeak_invalid": "Unreadable ranges. Expected example: 22:30-06:30.",
+            "invalid_auth": "Credentials rejected by MyElectricalData. Check the Client ID and the Client Secret.",
+            "cannot_connect": "MyElectricalData cannot be reached right now. Try again later."
+        },
+        "abort": {
+            "already_configured": "This delivery point is already configured."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "MyEnedis: options",
+                "description": "Choose the service that provides your Linky data. Accounts created on www.v2.myelectricaldata.fr use MyElectricalData V2.",
+                "data": {
+                    "enedisGateway": "Gateway"
+                }
+            },
+            "v2": {
+                "title": "MyEnedis: options",
+                "description": "Your credentials are on www.v2.myelectricaldata.fr, under Paramètres > API. Delivery point: {pdl} (cannot be changed; to use another one, delete the entry and create it again).",
+                "data": {
+                    "client_id": "Client ID",
+                    "client_secret": "Client Secret",
+                    "hp_cout": "Price per kWh (€)",
+                    "heuresCreusesON": "My contract has off-peak hours"
+                },
+                "data_description": {
+                    "client_id": "Starts with cli_.",
+                    "client_secret": "Shown only once when created. If lost, regenerate it from the same page.",
+                    "hp_cout": "Your single price on a flat tariff, or the peak price if your contract has off-peak hours. Example: 0.2016.",
+                    "heuresCreusesON": "When enabled, the next screen asks for the off-peak price and time ranges. Leave it off on a flat tariff."
+                }
+            },
+            "v1": {
+                "title": "MyEnedis: options",
+                "description": "Enter the token provided by the gateway. Delivery point: {pdl} (cannot be changed; to use another one, delete the entry and create it again).",
+                "data": {
+                    "token": "Token",
+                    "hp_cout": "Price per kWh (€)",
+                    "heuresCreusesON": "My contract has off-peak hours"
+                },
+                "data_description": {
+                    "token": "Access token of the V1 gateway.",
+                    "hp_cout": "Your single price on a flat tariff, or the peak price if your contract has off-peak hours. Example: 0.2016.",
+                    "heuresCreusesON": "When enabled, the next screen asks for the off-peak price and time ranges. Leave it off on a flat tariff."
+                }
+            },
+            "offpeak": {
+                "title": "Off-peak hours",
+                "description": "Enter your off-peak price and, if needed, your off-peak time ranges.",
+                "data": {
+                    "hc_cout": "Off-peak price per kWh (€)",
+                    "heures_creuses": "Off-peak time ranges (optional)"
+                },
+                "data_description": {
+                    "hc_cout": "Example: 0.1579.",
+                    "heures_creuses": "Leave empty to use the ranges of your Enedis contract. Otherwise, for example: 22:30-06:30 or 01:00-07:00, 12:30-14:30."
+                }
+            }
+        },
+        "error": {
+            "required": "This field is required.",
+            "client_id_invalid": "Enter the Client ID only, without the secret or a colon.",
+            "pdl_invalid": "The PDL must be exactly 14 digits.",
+            "price_invalid": "Unreadable price. Expected example: 0.2016.",
+            "offpeak_invalid": "Unreadable ranges. Expected example: 22:30-06:30.",
+            "invalid_auth": "Credentials rejected by MyElectricalData. Check the Client ID and the Client Secret.",
+            "cannot_connect": "MyElectricalData cannot be reached right now. Try again later."
+        }
+    }
+}

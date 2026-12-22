@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-import custom_components.apiEnedis.config_flow as CF
-import custom_components.apiEnedis.myCallV2 as V2
+import custom_components.myenedis.config_flow as CF
+import custom_components.myenedis.myCallV2 as V2
 
 V2S = "myElectricalDataV2"
 V1S = "myElectricalData"
