@@ -376,3 +376,42 @@ def test_user_message_unpublished_day():
     )
     assert text == V2.userMessage(V2.NO_DATA_CODE)
     assert V2.userMessage("ENEDIS_ERROR", "autre panne") == "autre panne (ENEDIS_ERROR)"
+
+
+def test_quota_pause_enedis_retry_at():
+    import datetime as dt
+
+    V2.QuotaPause.clear()
+    now = dt.datetime(2026, 12, 22, 4, 20, tzinfo=dt.timezone.utc)
+    assert not V2.QuotaPause.note({"success": True, "data": {}}, now)
+    assert not V2.QuotaPause.note({"error": {"code": "ENEDIS_ERROR"}}, now)
+    body = {"success": False, "error": {"code": "ENEDIS_RATE_LIMITED", "message": "x",
+            "retry_at": "2026-12-22T05:00:00Z", "reason": "hourly_limit"}}
+    assert V2.QuotaPause.note(body, now)
+    assert V2.QuotaPause.until == dt.datetime(2026, 12, 22, 5, 0, tzinfo=dt.timezone.utc)
+    assert V2.QuotaPause.active(now)
+    assert "Quota Enedis atteint, reprise prévue vers" in V2.QuotaPause.message()
+    # l'heure de reprise passée, la pause tombe d'elle-même
+    assert not V2.QuotaPause.active(now + dt.timedelta(minutes=41))
+    assert V2.QuotaPause.until is None
+
+
+def test_quota_pause_without_retry_at():
+    import datetime as dt
+
+    V2.QuotaPause.clear()
+    now = dt.datetime(2026, 12, 22, 4, 20, tzinfo=dt.timezone.utc)
+    # refus d'Enedis sans heure : une heure d'attente
+    V2.QuotaPause.note({"error": {"code": "ENEDIS_RATE_LIMITED"}}, now)
+    assert V2.QuotaPause.until == now + dt.timedelta(hours=1)
+    # quota du compte sur la passerelle : jusqu'à minuit UTC
+    V2.QuotaPause.note({"error": {"code": "RATE_LIMIT_EXCEEDED"}}, now)
+    assert V2.QuotaPause.until == dt.datetime(2026, 12, 23, 0, 0, tzinfo=dt.timezone.utc)
+    assert "Quota de la passerelle atteint" in V2.QuotaPause.message()
+    V2.QuotaPause.clear()
+
+
+def test_error_answer_custom_text():
+    answer = V2.errorAnswer("UNAVAILABLE", "interne", "Phrase affichée.")
+    assert answer[V2.USER_MESSAGE] == "Phrase affichée."
+    assert V2.errorAnswer("UNAVAILABLE")[V2.USER_MESSAGE].startswith("Appels suspendus")

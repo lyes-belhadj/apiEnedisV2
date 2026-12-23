@@ -122,7 +122,7 @@ _USER_MESSAGES = {
     "et le Client Secret.",
     "V2_CONFIG": "Identifiants MyElectricalData V2 manquants : ouvrez les options "
     "de l'intégration.",
-    "UNAVAILABLE": "Quota d'appels atteint, nouvel essai plus tard.",
+    "UNAVAILABLE": "Appels suspendus pour le moment, nouvel essai plus tard.",
     "UNKERROR_TIMEOUT": "MyElectricalData ne répond pas, nouvel essai plus tard.",
     "UNKERROR_NETWORK": "MyElectricalData est injoignable, nouvel essai plus tard.",
     "500": "MyElectricalData est momentanément indisponible, nouvel essai plus tard.",
@@ -141,11 +141,79 @@ def userMessage(code: Any, message: Any = "") -> str:
     return f"{text} ({code})" if text else f"Erreur {code}"
 
 
-def errorAnswer(code: Any, message: Any = "") -> dict[str, Any]:
-    """Erreur dans la forme attendue par myCheckData et myContrat."""
+class QuotaPause:
+    """Pause demandée par la passerelle après un refus de quota.
+
+    La passerelle interroge Enedis avec un identifiant partagé entre tous ses
+    utilisateurs. Quand le quota est atteint, elle indique à partir de quelle
+    heure redemander : insister avant ne ferait que consommer ce quota commun.
+    """
+
+    until: datetime.datetime | None = None
+    account: bool = False
+
+    @classmethod
+    def note(cls, body: Any, now: datetime.datetime | None = None) -> bool:
+        """Enregistre la pause si la réponse est un refus de quota."""
+        error = body.get("error") if isinstance(body, dict) else None
+        if not isinstance(error, dict) or error.get("code") not in QUOTA_CODES:
+            return False
+        now = now or datetime.datetime.now(datetime.timezone.utc)
+        cls.account = error.get("code") == "RATE_LIMIT_EXCEEDED"
+        until = None
+        try:
+            if error.get("retry_at"):
+                until = datetime.datetime.fromisoformat(
+                    str(error["retry_at"]).replace("Z", "+00:00")
+                )
+                if until.tzinfo is None:
+                    until = until.replace(tzinfo=datetime.timezone.utc)
+        except ValueError:
+            until = None
+        if until is None and cls.account:
+            # Quota du compte sur la passerelle : remis à zéro à minuit UTC
+            until = (now + datetime.timedelta(days=1)).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+        cls.until = until or now + datetime.timedelta(hours=1)
+        return True
+
+    @classmethod
+    def active(cls, now: datetime.datetime | None = None) -> bool:
+        now = now or datetime.datetime.now(datetime.timezone.utc)
+        if cls.until is not None and now >= cls.until:
+            cls.until = None
+        return cls.until is not None
+
+    @classmethod
+    def message(cls) -> str:
+        """Phrase à afficher sur la carte, avec l'heure locale de reprise."""
+        origin = "de la passerelle" if cls.account else "Enedis"
+        if cls.until is None:
+            return f"Quota {origin} atteint, nouvel essai plus tard."
+        try:
+            # Fuseau configuré dans Home Assistant, pas celui du système
+            from homeassistant.util import dt as dt_util
+
+            local = dt_util.as_local(cls.until)
+        except ImportError:
+            local = cls.until.astimezone()
+        return f"Quota {origin} atteint, reprise prévue vers {local:%H:%M}."
+
+    @classmethod
+    def clear(cls) -> None:
+        cls.until = None
+        cls.account = False
+
+
+def errorAnswer(code: Any, message: Any = "", text: str | None = None) -> dict[str, Any]:
+    """Erreur dans la forme attendue par myCheckData et myContrat.
+
+    ``text`` remplace la phrase affichée à l'utilisateur.
+    """
     return {
         API.ERROR_CODE: code,
-        USER_MESSAGE: userMessage(code, message),
+        USER_MESSAGE: text or userMessage(code, message),
         API.TAG: str(code),
         API.DESCRIPTION: str(message),
         API.ENEDIS_RETURN: {

@@ -1,54 +1,77 @@
-# myEnedis, version MyElectricalData V2
+# MyEnedis
 
-Intégration Home Assistant qui récupère les données de consommation et de
-production d'un compteur Linky par l'intermédiaire d'une passerelle.
+Intégration Home Assistant pour suivre la consommation et la production
+d'un compteur Linky, par l'intermédiaire de la passerelle MyElectricalData.
+Elle fournit ses capteurs, des compteurs pour le tableau Énergie et sa
+propre carte, sans service ni conteneur supplémentaire à faire tourner.
+
+<p align="center">
+  <img src="img/carte-sombre.png" alt="Carte MyEnedis, thème sombre" width="420">
+  <img src="img/carte-claire.png" alt="Carte MyEnedis, thème clair" width="420">
+</p>
+
+Les captures de cette page utilisent des données d'exemple.
+
+## Sommaire
+
+- [Ce que fait l'intégration](#ce-que-fait-lintégration)
+- [Origine du projet](#origine-du-projet)
+- [Avant de commencer](#avant-de-commencer)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [La carte](#la-carte)
+- [Tableau Énergie](#tableau-énergie)
+- [Capteurs](#capteurs)
+- [Fonctionnement et quotas](#fonctionnement-et-quotas)
+- [En cas de problème](#en-cas-de-problème)
+- [Limites connues](#limites-connues)
+- [Historique des versions](#historique-des-versions)
+
+## Ce que fait l'intégration
+
+- Connexion à la passerelle **MyElectricalData V2**
+  (www.v2.myelectricaldata.fr) avec le couple `client_id` / `client_secret`.
+- Consommation de la veille, des sept derniers jours, de la semaine, du mois
+  et de l'année, avec les comparaisons aux périodes précédentes.
+- Coûts calculés avec vos prix, en tarif de base ou en heures pleines et
+  creuses.
+- Production, pour les installations qui injectent sur le réseau.
+- Signal EcoWatt et couleurs Tempo.
+- Trois capteurs conçus pour le tableau Énergie de Home Assistant, qui
+  évitent de ressaisir le prix du kWh.
+- Une carte Lovelace livrée avec l'intégration, dont chaque bloc s'active
+  ou se masque depuis un éditeur visuel.
+- Un formulaire de configuration en plusieurs écrans, qui vérifie les
+  identifiants avant d'enregistrer.
+
+L'intégration tient compte du rythme de publication d'Enedis. Les données
+d'une journée n'arrivent que le lendemain : en attendant, les capteurs
+gardent leur dernière valeur connue au lieu de retomber à zéro, et la carte
+indique la journée réellement affichée.
 
 ## Origine du projet
 
 Ce dépôt est un fork de [saniho/apiEnedis](https://github.com/saniho/apiEnedis).
-Tout le travail de base (capteurs, calculs, historique, gestion des heures
-creuses) est celui de saniho et des contributeurs du projet d'origine. Ce
-fork n'est pas une version officielle et n'est pas maintenu par eux.
+Le socle (récupération des données, calculs, gestion des heures creuses,
+historique) est le travail de saniho et des contributeurs du projet
+d'origine. Ce fork n'est pas une version officielle et n'est pas maintenu
+par eux.
 
-Il existe parce que la passerelle MyElectricalData est passée en version 2
-avec un nouveau mode de connexion, que l'intégration d'origine ne gère pas.
+Il est né du passage de la passerelle MyElectricalData en version 2, que
+l'intégration d'origine ne gère pas, et s'en est éloigné depuis.
 
-## Ce que ce fork apporte
+| | Projet d'origine | Ce fork |
+| --- | --- | --- |
+| Passerelle MyElectricalData V2 | non | oui |
+| Domaine et dossier | `myEnedis` / `apiEnedis` | `myenedis` / `myenedis` |
+| Installation par lien GitHub | non | oui |
+| Configuration | un écran, jeton unique | plusieurs écrans, identifiants vérifiés |
+| Carte | projet séparé | livrée avec l'intégration |
+| Capteurs pour le tableau Énergie | cumul annuel, détail horaire | compteurs dédiés |
+| Donnée du jour pas encore publiée | capteurs à zéro | dernière valeur conservée |
 
-- La connexion à la passerelle **MyElectricalData V2**
-  (www.v2.myelectricaldata.fr), avec le couple `client_id` / `client_secret`
-  à la place du jeton unique. Aucun conteneur ni service supplémentaire à
-  faire tourner, tout se passe dans Home Assistant.
-- Un formulaire de configuration refait en plusieurs écrans, avec contrôle
-  de la saisie et vérification des identifiants avant l'enregistrement.
-- Des corrections pour les versions récentes de Home Assistant, dont
-  l'ouverture des options qui échouait (erreur 500) depuis la version 2025.12.
-- Un prix du kWh accepté avec une virgule ou un point.
-- Des journaux qui ne contiennent plus ni jeton ni secret.
-- Un message lisible sur la carte quand Enedis n'a pas encore publié les
-  données de la veille.
-- Une mise à jour forcée par l'événement `update_enedis` qui fonctionne en
-  dehors de la plage horaire habituelle.
-
-- Un domaine technique en minuscules (`myenedis`), exigé par les versions
-  récentes de Home Assistant pour l'installation par lien GitHub et pour
-  l'affichage de l'icône de l'intégration.
-
-Les capteurs gardent les mêmes noms, les mêmes identifiants et les mêmes
-attributs que dans le projet d'origine. Une installation existante est
-reprise automatiquement, voir plus bas.
-
-## État des tests
-
-Cette version est récente. Elle a été vérifiée par une suite de tests
-automatiques avec une passerelle simulée, puis sur une seule installation
-réelle (Home Assistant 2026.12, tarif de base). Sur cette installation,
-l'authentification V2 et la lecture du contrat fonctionnent. La lecture des
-mesures quotidiennes réelles est en cours de validation. Les contrats avec
-heures creuses, Tempo et la production n'ont été testés qu'en simulation,
-de même que la reprise d'une ancienne installation.
-
-Les retours sont bienvenus dans l'onglet Issues de ce dépôt.
+Une installation du projet d'origine est reprise automatiquement, capteurs
+et historique compris. Voir [Installation](#installation).
 
 ## Avant de commencer
 
@@ -61,6 +84,11 @@ Les retours sont bienvenus dans l'onglet Issues de ce dépôt.
   sa création.
 - Munissez-vous de votre numéro de PDL (14 chiffres, présent sur la facture).
 
+Sur un compte MyElectricalData tout juste créé, la passerelle ne possède
+que les derniers jours. Elle charge le reste de l'historique petit à petit.
+Les totaux du mois et de l'année sont donc incomplets pendant quelques
+jours, ce que la carte signale.
+
 ## Installation
 
 ### Par lien GitHub ou avec HACS
@@ -71,7 +99,8 @@ Assistant.
 
 ### Manuellement
 
-1. Téléchargez l'archive `myenedis.zip` de la dernière release.
+1. Téléchargez l'archive `myenedis.zip` de la
+   [dernière release](https://github.com/lyes-belhadj/myenedis/releases/latest).
 2. Décompressez-la dans un dossier `custom_components/myenedis` de votre
    configuration Home Assistant.
 3. Redémarrez Home Assistant.
@@ -113,39 +142,66 @@ puis cherchez `MyEnedis`.
    demande le prix des heures creuses et, si besoin, vos plages. Laissez
    les plages vides pour utiliser celles de votre contrat Enedis, ou
    saisissez-les librement, par exemple `22:30-06:30` ou
-   `01:00-07:00, 12:30-14:30`. L'ancien format
-   `[['00:00','05:00'], ['22:00','24:00']]` reste accepté.
+   `01:00-07:00, 12:30-14:30`.
 
-Pour modifier ces réglages plus tard, ouvrez l'intégration et cliquez sur
-la roue dentée. Le numéro de PDL n'est pas modifiable. Pour en changer,
-supprimez l'entrée et recréez-la.
+Le prix accepte une virgule ou un point. Pour modifier ces réglages plus
+tard, ouvrez l'intégration et cliquez sur la roue dentée. Le numéro de PDL
+n'est pas modifiable. Pour en changer, supprimez l'entrée et recréez-la.
 
-### Passer d'une installation V1 à la V2
+## La carte
 
-Ouvrez les options de l'intégration, choisissez « MyElectricalData V2 »
-et saisissez vos nouveaux identifiants. Les capteurs et leur historique
-sont conservés.
+L'intégration fournit sa propre carte. Après l'installation, rechargez la
+page du navigateur, modifiez un tableau de bord, cliquez sur « Ajouter une
+carte » et cherchez « MyEnedis ». En YAML :
 
-## Fonctionnement
+```yaml
+type: custom:myenedis-card
+entity: sensor.myenedis_<PDL>
+```
 
-- Enedis publie les données d'une journée le lendemain, en général dans la
-  matinée. Une donnée absente tôt le matin est normale.
-- L'intégration interroge la passerelle une fois par jour, à une heure
-  tirée au hasard entre 9 h 30 et 15 h 30, puis réessaie jusqu'à 23 h 30
-  en cas d'échec. Elle se limite à 50 appels par jour.
-- Pour forcer une mise à jour, allez dans Outils de développement >
-  Événements et déclenchez l'événement `update_enedis`. Une mise à jour
-  forcée consomme une quinzaine d'appels. Une nouvelle demande est ignorée
-  pendant dix minutes pour ne pas épuiser le quota de la journée.
-- Les réponses sont mises en cache dans le dossier
-  `custom_components/myenedis/myEnedis/<PDL>/`.
+La carte reprend les couleurs du thème actif. Chaque bloc s'active ou se
+masque depuis l'éditeur.
 
-## Entités
+<p align="center">
+  <img src="img/carte-complete.png" alt="Carte MyEnedis avec tous les blocs" width="420">
+  <img src="img/carte-euros.png" alt="Carte MyEnedis, historique en euros" width="420">
+</p>
 
-L'intégration crée, pour chaque PDL, un capteur principal
-`sensor.myenedis_<PDL>` dont les attributs alimentent la carte, ainsi que
-des capteurs d'énergie, de coût, d'historique (total, heures pleines,
-heures creuses), de production, Tempo et EcoWatt.
+| Option | Bloc | Par défaut |
+| --- | --- | --- |
+| `show_title`, `title` | Titre | affiché, « Électricité » |
+| `show_icon` | Icône du compteur | affichée |
+| `show_yesterday` | Consommation de la dernière journée | affichée |
+| `show_cost` | Coût de la dernière journée | affiché |
+| `show_trends` | Évolutions par rapport à la veille, la semaine, le mois, l'année | affichées |
+| `show_history` | Historique des sept derniers jours | affiché |
+| `history_mode` | Historique en `kwh` ou en `cost` (euros) | `kwh` |
+| `show_history_split` | Heures pleines et creuses dans l'historique | masqué |
+| `show_periods` | Totaux de la semaine, du mois et de l'année | affichés |
+| `show_split` | Répartition heures pleines et creuses de la journée | masquée |
+| `show_contract` | Puissance souscrite et puissance maximale | masqué |
+| `show_pdl` | Numéro de PDL (avec le bloc contrat) | masqué |
+| `show_price` | Prix du kWh | masqué |
+| `show_ecowatt` | Signal EcoWatt des heures à venir | masqué |
+| `show_tempo` | Couleurs Tempo | masqué |
+| `show_status` | Date des données et messages d'erreur | affiché |
+
+Les capteurs EcoWatt, Tempo et de prix sont trouvés automatiquement à
+partir du capteur principal. Les options `ecowatt_entity`, `tempo_entity`
+et `price_entity` permettent d'en désigner d'autres.
+
+Quand une journée manque, la carte affiche une barre hachurée plutôt qu'un
+zéro. Une évolution ou un total qui ne peut pas être calculé de façon
+fiable n'est pas affiché.
+
+<p align="center">
+  <img src="img/carte-manquant.png" alt="Carte MyEnedis avec des journées non publiées" width="420">
+</p>
+
+La carte [content-card-linky](https://github.com/saniho/content-card-linky)
+reste utilisable. Pour qu'elle reconnaisse la passerelle V2, l'attribut
+`serviceEnedis` du capteur principal est présenté comme `myElectricalData`.
+Le service réellement utilisé figure dans l'attribut `passerelle`.
 
 ## Tableau Énergie
 
@@ -172,24 +228,58 @@ seconde fois.
   tard.
 - Si Home Assistant reste arrêté plus de sept jours, les journées plus
   anciennes ne sont pas rattrapées.
-- N'ajoutez qu'une seule source de consommation. Les anciens capteurs
-  `myEnedis.energy.<PDL>` et `myEnedis.energy.Hours.<PDL>` restent
-  disponibles mais ne doivent pas être cumulés avec le compteur.
+- N'ajoutez qu'une seule source de consommation. Les capteurs
+  `myEnedis.energy.<PDL>` et `myEnedis.energy.Hours.<PDL>` du projet
+  d'origine restent disponibles mais ne doivent pas être cumulés avec le
+  compteur.
 
-## Carte
+## Capteurs
 
-L'intégration est compatible avec la carte
-[content-card-linky](https://github.com/saniho/content-card-linky). Pour
-que la carte reconnaisse la passerelle V2, l'attribut `serviceEnedis` du
-capteur principal est présenté comme `myElectricalData`. Le service
-réellement utilisé figure dans l'attribut `passerelle`.
+Pour chaque point de livraison, `<PDL>` étant son numéro.
+
+| Capteur | Contenu |
+| --- | --- |
+| `myEnedis.<PDL>` | Capteur principal. Son état est la consommation de la dernière journée publiée, ses attributs alimentent la carte. |
+| `myEnedis.cost.yesterday.<PDL>` | Coût de la dernière journée. |
+| `myEnedis.history.<PDL>.ALL`, `.HP`, `.HC` | Consommation d'une journée passée, au total et par plage tarifaire. |
+| `myEnedis.<PDL>.production` | Production, pour les sites qui injectent. |
+| `myEnedis.<PDL>.EcoWatt` | Signal EcoWatt des prochaines heures. |
+| `myEnedis.<PDL>.Tempo` | Couleur Tempo du jour et des jours suivants. |
+| `myEnedis.compteur.<PDL>`, `myEnedis.compteur.cout.<PDL>`, `myEnedis.prix.<PDL>` | Capteurs du tableau Énergie, décrits plus haut. |
+| `myEnedis.energy.<PDL>`, `myEnedis.energy.Hours.<PDL>`, `myEnedis.energy.Hours.cost.<PDL>` | Capteurs du projet d'origine, conservés pour compatibilité. |
+
+Deux attributs du capteur principal sont utiles pour les automatisations.
+`yesterdayDate` donne la journée réellement affichée, et
+`donnees_conservees` vaut vrai quand le capteur montre sa dernière valeur
+connue faute de donnée plus récente.
+
+## Fonctionnement et quotas
+
+- Enedis publie les données d'une journée le lendemain, en général dans la
+  matinée. Une donnée absente tôt le matin est normale.
+- L'intégration interroge la passerelle une fois par jour, à une heure
+  tirée au hasard entre 9 h 30 et 15 h 30, puis réessaie jusqu'à 23 h 30
+  en cas d'échec. Elle se limite à 50 appels par jour.
+- Pour forcer une mise à jour, allez dans Outils de développement >
+  Événements et déclenchez l'événement `update_enedis`. Une mise à jour
+  forcée consomme une quinzaine d'appels. Une nouvelle demande est ignorée
+  pendant dix minutes.
+- La passerelle interroge Enedis avec un quota partagé entre tous ses
+  utilisateurs. Quand ce quota est atteint, elle indique une heure de
+  reprise. L'intégration attend cette heure sans faire d'appel et l'affiche
+  sur la carte. Forcer une mise à jour pendant ce temps ne sert à rien.
+- Les réponses sont mises en cache dans le dossier
+  `custom_components/myenedis/myEnedis/<PDL>/`.
 
 ## En cas de problème
 
 | Message | Signification |
 | --- | --- |
 | Identifiants refusés | Client ID ou Client Secret erroné. Régénérez le secret sur le site de la passerelle si vous l'avez perdu. |
-| `ADAM-ERR0123` | Enedis n'a pas encore publié les données demandées. Réessayez plus tard dans la journée. |
+| Données pas encore publiées par Enedis | La journée demandée n'est pas disponible. La carte garde la dernière journée connue, la suivante arrivera dans la journée. |
+| Quota Enedis atteint, reprise prévue vers… | La passerelle a atteint sa limite auprès d'Enedis. L'intégration attend l'heure indiquée. |
+| Quota de la passerelle atteint | Le quota de votre compte MyElectricalData est épuisé pour la journée. Il est remis à zéro à minuit UTC. |
+| Plafond d'appels de l'intégration atteint | La limite de 50 appels par jour est atteinte, le plus souvent après plusieurs mises à jour forcées. |
 | Passerelle injoignable | Problème de réseau ou passerelle indisponible. L'intégration réessaiera seule. |
 
 Pour obtenir des journaux détaillés, ouvrez l'intégration, puis dans le
@@ -207,20 +297,30 @@ Les jetons et secrets sont masqués dans ces journaux. Vérifiez tout de même
 qu'ils ne contiennent rien de personnel avant de les publier, votre numéro
 de PDL y apparaît.
 
-Le [fil de discussion du forum HACF](https://forum.hacf.fr/t/sensor-pour-enedis-apienedis/935)
-concerne le projet d'origine et reste une bonne source d'information sur
-les capteurs.
+Les problèmes se signalent dans
+l'[onglet Issues](https://github.com/lyes-belhadj/myenedis/issues) de ce
+dépôt. Le [fil de discussion du forum HACF](https://forum.hacf.fr/t/sensor-pour-enedis-apienedis/935)
+concerne le projet d'origine.
 
 ## Limites connues
 
+- Cette version a été vérifiée par des tests automatiques et sur une seule
+  installation réelle, en tarif de base. Les contrats avec heures creuses,
+  Tempo et la production n'ont été testés qu'en simulation.
 - L'icône de l'intégration ne s'affiche qu'à partir de Home Assistant
   2026.3.
+- Les données arrivent avec un jour de retard, ce qui tient à Enedis et non
+  à l'intégration.
 - Le tableau de bord Énergie peut afficher un avertissement sur la classe
-  d'état de certains capteurs, hérité du projet d'origine.
+  d'état des capteurs hérités du projet d'origine.
 - La passerelle EnedisGateway a été annoncée comme arrêtée par l'auteur
   d'origine. Le choix est conservé mais n'a pas été testé.
 
 ## Historique des versions
+
+**3.2.0** Carte Lovelace fournie avec l'intégration, avec blocs activables
+et éditeur visuel. Après un refus de quota, l'intégration attend l'heure de
+reprise indiquée par la passerelle et l'affiche.
 
 **3.1.0** Trois capteurs pour le tableau Énergie (compteur d'énergie, coût
 cumulé, prix du kWh), qui évitent de ressaisir le prix. Délai de dix minutes

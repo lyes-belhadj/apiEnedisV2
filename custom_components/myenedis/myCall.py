@@ -206,12 +206,26 @@ class myCall:
 
         import requests
 
+        if V2.QuotaPause.active():
+            # Refus de quota en cours : aucun appel avant l'heure de reprise
+            _LOGGER.info("Appel V2 différé : %s", V2.QuotaPause.message())
+            dataAnswer = V2.errorAnswer(
+                "UNAVAILABLE", "pause après refus de quota", V2.QuotaPause.message()
+            )
+            self.setLastAnswer(dataAnswer)
+            return dataAnswer
+
         if not myCall.isAvailable():
             _LOGGER.warning(
                 "Nombre d'appels à l'API dépassé,"
                 " ou dernière erreur trop récente"
             )
-            dataAnswer = V2.errorAnswer("UNAVAILABLE", "Indisponible, essayez plus tard")
+            dataAnswer = V2.errorAnswer(
+                "UNAVAILABLE",
+                "Indisponible, essayez plus tard",
+                "Plafond d'appels de l'intégration atteint, ou erreur récente :"
+                " nouvel essai plus tard.",
+            )
             self.setLastAnswer(dataAnswer)
             return dataAnswer
 
@@ -273,6 +287,9 @@ class myCall:
                     dataAnswer = V2.decodeResponse(
                         data["type"], response.status_code, body, data
                     )
+                    if V2.QuotaPause.note(body) and isinstance(dataAnswer, dict):
+                        dataAnswer[V2.USER_MESSAGE] = V2.QuotaPause.message()
+                        _LOGGER.warning(V2.QuotaPause.message())
                 break
         except requests.exceptions.Timeout:
             myCall.handleTimeout()

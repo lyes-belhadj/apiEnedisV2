@@ -8,12 +8,17 @@
     "myEnedis"
   ],
   "config_flow": true,
-  "version": "3.1.0",
+  "version": "3.2.0",
   "requirements": [
     "packaging>=20.8"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "http"
+  ],
   "codeowners": [
     "@lyes-belhadj"
+  ],
+  "after_dependencies": [
+    "frontend"
   ]
 }

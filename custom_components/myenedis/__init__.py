@@ -58,6 +58,7 @@ from . import myClientEnedis
 from .myCallV2 import maskSecret
 from .migration import async_adopt_old_entry
 from . import counters
+from .frontend import async_register_card
 
 from .const import (  # isort:skip
     CONF_TOKEN,
@@ -120,6 +121,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Installation faite avec l'ancien domaine « myEnedis » : ses entités sont
     # rattachées à cette entrée avant la création des capteurs.
     await async_adopt_old_entry(hass, entry)
+
+    # Carte Lovelace fournie avec l'intégration
+    await async_register_card(hass)
 
     heurescreuses = entry.options.get(HEURES_CREUSES, None)
     if heurescreuses == "":
